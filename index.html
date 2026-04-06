@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Genetics Lesson</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Noto+Sans+Arabic:wght@300;400;700&display=swap');
+
+        :root {
+            --dominant: #fbbf24;
+            --recessive: #60a5fa;
+            --success: #10b981;
+            --error: #ef4444;
+        }
+
+        body {
+            font-family: 'Outfit', 'Noto Sans Arabic', sans-serif;
+            background: #f8fafc;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        .rtl { direction: rtl; }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            transition: all 0.3s ease;
+        }
+
+        .gene-node {
+            cursor: pointer;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .gene-node:hover {
+            transform: scale(1.2);
+            filter: brightness(1.1);
+        }
+
+        .punnett-slot {
+            min-height: 80px;
+            border: 2px dashed #cbd5e1;
+            transition: all 0.2s ease;
+        }
+
+        .punnett-slot.active {
+            border-color: #3b82f6;
+            background: #eff6ff;
+        }
+
+        .trait-card {
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .trait-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        .character-preview {
+            position: relative;
+            width: 200px;
+            height: 250px;
+            margin: 0 auto;
+        }
+
+        .dna-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.03;
+            pointer-events: none;
+        }
+
+        @keyframes pulse-glow {
+            0% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(251, 191, 36, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0); }
+        }
+
+        .dominant-glow {
+            animation: pulse-glow 2s infinite;
+        }
+
+        .wrong-shake {
+            animation: shakeX 0.5s;
+        }
+
+        .correct-pulse {
+            animation: pulse 0.5s;
+            border-color: var(--success) !important;
+            background-color: #ecfdf5 !important;
+        }
+
+        .collapsible-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-out;
+        }
+
+        .collapsible-content.open {
+            max-height: 1000px;
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <div class="dna-bg">
+        <svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg">
+            <path d="M100,100 Q150,50 200,100 T300,100 T400,100" fill="none" stroke="currentColor" stroke-width="20"/>
+        </svg>
+    </div>
+
+    <!-- Navigation / Header -->
+    <nav class="fixed top-0 w-full z-50 glass-card px-6 py-4 flex justify-between items-center shadow-sm">
+        <h1 class="text-2xl font-bold text-blue-600 tracking-tight">GenetiX <span class="text-amber-500">Lab</span></h1>
+        <button id="langToggle" class="bg-blue-600 text-white px-4 py-2 rounded-full font-semibold hover:bg-blue-700 transition shadow-md">
+            العربية
+        </button>
+    </nav>
+
+    <main class="container mx-auto px-4 pt-28 pb-20 max-w-5xl">
+        
+        <!-- SECTION 1: INTRODUCTION -->
+        <section id="intro" class="mb-16 text-center animate__animated animate__fadeInDown">
+            <h2 data-en="Unlocking the Code of Life" data-ar="فك شفرة الحياة" class="text-4xl md:text-6xl font-extrabold mb-6 text-slate-900">
+                Unlocking the Code of Life
+            </h2>
+            <p data-en="Explore the amazing world of genetics, where instructions for building YOU are hidden inside every cell." 
+               data-ar="استكشف عالم الوراثة المذهل، حيث تختبئ تعليمات بناء 'أنت' داخل كل خلية."
+               class="text-lg text-slate-600 mb-10 max-w-2xl mx-auto">
+            </p>
+
+            <div class="glass-card p-8 rounded-3xl shadow-xl max-w-xl mx-auto">
+                <h3 data-en="Quick Quiz: Which traits are inherited?" data-ar="اختبار سريع: أي الصفات تُورث؟" class="text-xl font-bold mb-6"></h3>
+                <div class="grid grid-cols-2 gap-4" id="introQuiz">
+                    <button onclick="checkIntro(this, true)" class="p-4 border-2 rounded-xl hover:bg-slate-50 transition font-medium" data-en="Eye Color" data-ar="لون العين"></button>
+                    <button onclick="checkIntro(this, false)" class="p-4 border-2 rounded-xl hover:bg-slate-50 transition font-medium" data-en="Drawing Skills" data-ar="مهارات الرسم"></button>
+                    <button onclick="checkIntro(this, true)" class="p-4 border-2 rounded-xl hover:bg-slate-50 transition font-medium" data-en="Blood Type" data-ar="فصيلة الدم"></button>
+                    <button onclick="checkIntro(this, true)" class="p-4 border-2 rounded-xl hover:bg-slate-50 transition font-medium" data-en="Hair Type" data-ar="نوع الشعر"></button>
+                </div>
+                <p id="introFeedback" class="mt-4 font-bold hidden"></p>
+            </div>
+        </section>
+
+        <!-- SECTION 2: GENES & CHROMOSOMES -->
+        <section class="mb-16">
+            <div class="glass-card rounded-3xl p-8 overflow-hidden shadow-lg border-l-8 border-blue-500">
+                <div class="flex justify-between items-center cursor-pointer" onclick="toggleSection('genes-content')">
+                    <h2 data-en="Genes & Chromosomes" data-ar="الجينات والكروموسومات" class="text-3xl font-bold"></h2>
+                    <span class="text-2xl">🧬</span>
+                </div>
+                <div id="genes-content" class="collapsible-content open mt-6">
+                    <div class="grid md:grid-cols-2 gap-10 items-center">
+                        <div>
+                            <p data-en="Chromosomes are like books, and genes are the specific sentences that tell your body how to grow." 
+                               data-ar="الكروموسومات تشبه الكتب، والجينات هي الجمل المحددة التي تخبر جسمك بكيفية النمو."
+                               class="text-lg mb-4"></p>
+                            <div class="flex gap-4 items-center mb-4">
+                                <div class="w-4 h-4 rounded-full bg-amber-400 dominant-glow"></div>
+                                <span data-en="Dominant Gene (Always expressed)" data-ar="جين سائد (يظهر دائماً)"></span>
+                            </div>
+                            <div class="flex gap-4 items-center">
+                                <div class="w-4 h-4 rounded-full bg-blue-400"></div>
+                                <span data-en="Recessive Gene (Hidden if dominant is present)" data-ar="جين متنحي (يختفي في حال وجود السائد)"></span>
+                            </div>
+                        </div>
+                        <div class="relative py-10 flex justify-center">
+                            <!-- Chromosome Visualization -->
+                            <svg width="200" height="300" viewBox="0 0 200 300" class="animate__animated animate__pulse animate__infinite animate__slow">
+                                <!-- Chromosome Shape -->
+                                <path d="M80 50 Q100 20 120 50 L120 250 Q100 280 80 250 Z" fill="#6366f1" opacity="0.8"/>
+                                <path d="M120 50 Q100 20 80 50 L80 250 Q100 280 120 250 Z" fill="#4f46e5" opacity="0.6"/>
+                                <!-- Interactive Genes -->
+                                <circle cx="100" cy="80" r="12" class="gene-node fill-amber-400 dominant-glow" onclick="showTooltip(event, 'Eye Color Gene: Strong Dominant trait.')" />
+                                <circle cx="100" cy="150" r="10" class="gene-node fill-blue-400" onclick="showTooltip(event, 'Height Gene: Complex Recessive influence.')" />
+                                <circle cx="100" cy="220" r="12" class="gene-node fill-amber-400 dominant-glow" onclick="showTooltip(event, 'Hair Texture: Dominant Curly trait.')" />
+                            </svg>
+                            <div id="geneTooltip" class="absolute hidden bg-slate-800 text-white text-xs p-3 rounded-lg shadow-xl w-40 z-10 pointer-events-none"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: DOMINANT vs RECESSIVE -->
+        <section class="mb-16">
+            <h2 data-en="Trait Battle: Dominant vs Recessive" data-ar="معركة الصفات: السائدة مقابل المتنحية" class="text-3xl font-bold mb-8 text-center"></h2>
+            <div class="grid md:grid-cols-2 gap-6">
+                <div class="trait-card glass-card p-6 rounded-2xl border-t-4 border-amber-400">
+                    <h3 class="text-2xl font-bold mb-2 text-amber-600">B = Brown Eyes</h3>
+                    <p data-en="Dominant trait. Only one 'B' is needed for brown eyes." 
+                       data-ar="صفة سائدة. تحتاج لنسخة واحدة فقط 'B' ليكون لون العين بنياً."
+                       class="text-slate-600"></p>
+                    <div class="mt-4 flex justify-end">
+                        <span class="bg-amber-100 text-amber-700 px-3 py-1 rounded-full text-sm font-bold uppercase tracking-wider">Dominant</span>
+                    </div>
+                </div>
+                <div class="trait-card glass-card p-6 rounded-2xl border-t-4 border-blue-400">
+                    <h3 class="text-2xl font-bold mb-2 text-blue-600">b = Blue Eyes</h3>
+                    <p data-en="Recessive trait. You need two 'b's (bb) to have blue eyes." 
+                       data-ar="صفة متنحية. تحتاج لنسختين 'b' (أي bb) ليكون لون العين أزرق."
+                       class="text-slate-600"></p>
+                    <div class="mt-4 flex justify-end">
+                        <span class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-bold uppercase tracking-wider">Recessive</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: PUNNETT SQUARE -->
+        <section class="mb-16">
+            <div class="glass-card rounded-3xl p-8 shadow-xl bg-gradient-to-br from-white to-blue-50">
+                <h2 data-en="The Punnett Square Predictor" data-ar="مربع بانيت للتوقعات" class="text-3xl font-bold mb-4"></h2>
+                <p data-en="Drag the alleles (B or b) into the parent slots to see the offspring probability!" 
+                   data-ar="اسحب الأليلات (B أو b) إلى خانات الأبوين لترى احتمالات الأبناء!"
+                   class="mb-8 text-slate-600"></p>
+                
+                <div class="flex flex-col md:flex-row gap-10 items-center justify-center">
+                    <!-- Allele Source -->
+                    <div class="flex flex-row md:flex-col gap-4">
+                        <div draggable="true" ondragstart="drag(event)" id="alleleB" class="w-16 h-16 bg-amber-400 rounded-xl flex items-center justify-center text-2xl font-bold text-white cursor-move shadow-md">B</div>
+                        <div draggable="true" ondragstart="drag(event)" id="alleleb" class="w-16 h-16 bg-blue-400 rounded-xl flex items-center justify-center text-2xl font-bold text-white cursor-move shadow-md">b</div>
+                    </div>
+
+                    <!-- The Grid -->
+                    <div class="grid grid-cols-3 gap-2 bg-slate-200 p-2 rounded-lg">
+                        <div class="w-16 h-16"></div>
+                        <div id="p1_a1" ondrop="drop(event)" ondragover="allowDrop(event)" class="punnett-slot w-16 h-16 bg-white rounded-lg flex items-center justify-center text-xl font-bold">?</div>
+                        <div id="p1_a2" ondrop="drop(event)" ondragover="allowDrop(event)" class="punnett-slot w-16 h-16 bg-white rounded-lg flex items-center justify-center text-xl font-bold">?</div>
+                        
+                        <div id="p2_a1" ondrop="drop(event)" ondragover="allowDrop(event)" class="punnett-slot w-16 h-16 bg-white rounded-lg flex items-center justify-center text-xl font-bold">?</div>
+                        <div id="res1" class="w-16 h-16 bg-slate-100 rounded-lg flex items-center justify-center font-bold text-lg">-</div>
+                        <div id="res2" class="w-16 h-16 bg-slate-100 rounded-lg flex items-center justify-center font-bold text-lg">-</div>
+
+                        <div id="p2_a2" ondrop="drop(event)" ondragover="allowDrop(event)" class="punnett-slot w-16 h-16 bg-white rounded-lg flex items-center justify-center text-xl font-bold">?</div>
+                        <div id="res3" class="w-16 h-16 bg-slate-100 rounded-lg flex items-center justify-center font-bold text-lg">-</div>
+                        <div id="res4" class="w-16 h-16 bg-slate-100 rounded-lg flex items-center justify-center font-bold text-lg">-</div>
+                    </div>
+
+                    <!-- Probability Stats -->
+                    <div id="punnettStats" class="text-center md:text-left glass-card p-6 rounded-2xl min-w-[200px]">
+                        <h4 data-en="Probability" data-ar="الاحتمالات" class="font-bold border-b pb-2 mb-2"></h4>
+                        <div id="probList" class="space-y-1 text-sm">
+                            <span data-en="Fill parent slots..." data-ar="املأ خانات الأبوين..."></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 5: CHARACTER VISUALIZER -->
+        <section class="mb-16">
+            <h2 data-en="The Phenotype Visualizer" data-ar="مصور المظهر الخارجي" class="text-3xl font-bold mb-8 text-center"></h2>
+            <div class="grid md:grid-cols-2 gap-8 items-center glass-card p-8 rounded-3xl">
+                <div class="space-y-6">
+                    <div>
+                        <label data-en="Eye Color Genotype:" data-ar="التركيب الجيني للعين:" class="block font-bold mb-2"></label>
+                        <select onchange="updateCharacter()" id="eyeGene" class="w-full p-3 border rounded-xl bg-white shadow-sm outline-none focus:ring-2 focus:ring-blue-400">
+                            <option value="BB">BB (Homozygous Dominant - Brown)</option>
+                            <option value="Bb">Bb (Heterozygous - Brown)</option>
+                            <option value="bb">bb (Homozygous Recessive - Blue)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label data-en="Hair Type Genotype:" data-ar="التركيب الجيني للشعر:" class="block font-bold mb-2"></label>
+                        <select onchange="updateCharacter()" id="hairGene" class="w-full p-3 border rounded-xl bg-white shadow-sm outline-none focus:ring-2 focus:ring-blue-400">
+                            <option value="HH">HH (Curly)</option>
+                            <option value="Hh">Hh (Wavy)</option>
+                            <option value="hh">hh (Straight)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex flex-col items-center">
+                    <div class="character-preview bg-slate-50 rounded-full border-4 border-white shadow-inner flex items-center justify-center p-4">
+                        <svg viewBox="0 0 100 120" width="150" height="180">
+                            <!-- Face -->
+                            <circle cx="50" cy="60" r="40" fill="#ffdbac"/>
+                            <!-- Hair -->
+                            <path id="hairGraphic" d="M20 40 Q50 10 80 40" stroke="#4b2c20" stroke-width="15" fill="none" />
+                            <!-- Eyes -->
+                            <g id="eyes">
+                                <circle cx="35" cy="55" r="8" fill="white"/>
+                                <circle id="leftPupil" cx="35" cy="55" r="4" fill="#795548"/>
+                                <circle cx="65" cy="55" r="8" fill="white"/>
+                                <circle id="rightPupil" cx="65" cy="55" r="4" fill="#795548"/>
+                            </g>
+                            <!-- Mouth -->
+                            <path d="M40 85 Q50 95 60 85" stroke="#e17055" stroke-width="2" fill="none" />
+                        </svg>
+                    </div>
+                    <p id="phenotypeDesc" class="mt-4 font-semibold text-blue-600 text-center"></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 6: CONCLUSION -->
+        <section class="text-center py-20">
+            <h2 data-en="You are a Master of Genetics!" data-ar="لقد أصبحت خبيراً في علم الوراثة!" class="text-4xl font-black mb-8 text-slate-900"></h2>
+            
+            <div id="keywords" class="flex flex-wrap justify-center gap-4 mb-12">
+                <span class="bg-blue-100 text-blue-700 px-6 py-2 rounded-full font-bold animate__animated animate__bounceIn">Genes</span>
+                <span class="bg-amber-100 text-amber-700 px-6 py-2 rounded-full font-bold animate__animated animate__bounceIn animate__delay-1s">Dominant</span>
+                <span class="bg-green-100 text-green-700 px-6 py-2 rounded-full font-bold animate__animated animate__bounceIn animate__delay-2s">Punnett</span>
+                <span class="bg-purple-100 text-purple-700 px-6 py-2 rounded-full font-bold animate__animated animate__bounceIn animate__delay-3s">Inheritance</span>
+            </div>
+
+            <button class="bg-blue-600 text-white px-10 py-4 rounded-full text-xl font-bold shadow-xl hover:bg-blue-700 transform transition hover:scale-110 active:scale-95 animate-pulse">
+                Discover More
+            </button>
+        </section>
+
+    </main>
+
+    <footer class="bg-slate-900 text-slate-400 py-10 px-6 text-center">
+        <p>&copy; 2024 GenetiX Educational Lab. Interactive STEM Learning.</p>
+    </footer>
+
+    <script>
+        let currentLang = 'en';
+
+        // --- LANGUAGE TOGGLE LOGIC ---
+        const langToggle = document.getElementById('langToggle');
+        langToggle.addEventListener('click', () => {
+            currentLang = currentLang === 'en' ? 'ar' : 'en';
+            langToggle.innerText = currentLang === 'en' ? 'العربية' : 'English';
+            updateLanguage();
+        });
+
+        function updateLanguage() {
+            document.body.classList.toggle('rtl', currentLang === 'ar');
+            document.querySelectorAll('[data-en]').forEach(el => {
+                el.innerText = el.getAttribute(`data-${currentLang}`);
+            });
+            updateCharacter(); // Refresh character text
+        }
+
+        // --- INTRO QUIZ LOGIC ---
+        function checkIntro(btn, isCorrect) {
+            const feedback = document.getElementById('introFeedback');
+            feedback.classList.remove('hidden', 'text-green-600', 'text-red-600', 'wrong-shake', 'correct-pulse');
+            
+            if (isCorrect) {
+                btn.classList.add('correct-pulse');
+                feedback.innerText = currentLang === 'en' ? 'Correct! 🧬' : 'صحيح! 🧬';
+                feedback.classList.add('text-green-600');
+            } else {
+                btn.classList.add('wrong-shake');
+                feedback.innerText = currentLang === 'en' ? 'Try again! This is acquired, not inherited.' : 'حاول ثانية! هذه صفة مكتسبة وليست موروثة.';
+                feedback.classList.add('text-red-600');
+                setTimeout(() => btn.classList.remove('wrong-shake'), 500);
+            }
+        }
+
+        // --- COLLAPSIBLE SECTIONS ---
+        function toggleSection(id) {
+            document.getElementById(id).classList.toggle('open');
+        }
+
+        // --- TOOLTIP LOGIC ---
+        function showTooltip(e, text) {
+            const tooltip = document.getElementById('geneTooltip');
+            tooltip.innerText = text;
+            tooltip.style.left = (e.pageX + 10) + 'px';
+            tooltip.style.top = (e.pageY + 10) + 'px';
+            tooltip.classList.remove('hidden');
+            tooltip.classList.add('animate__animated', 'animate__fadeIn');
+            
+            setTimeout(() => {
+                tooltip.classList.add('hidden');
+            }, 3000);
+        }
+
+        // --- PUNNETT SQUARE DRAG & DROP ---
+        function allowDrop(ev) {
+            ev.preventDefault();
+            ev.target.classList.add('active');
+        }
+
+        function drag(ev) {
+            ev.dataTransfer.setData("text", ev.target.innerText);
+        }
+
+        function drop(ev) {
+            ev.preventDefault();
+            ev.target.classList.remove('active');
+            var data = ev.dataTransfer.getData("text");
+            ev.target.innerText = data;
+            ev.target.style.background = data === 'B' ? '#fbbf24' : '#60a5fa';
+            ev.target.style.color = 'white';
+            
+            calculatePunnett();
+        }
+
+        function calculatePunnett() {
+            const slots = ['p1_a1', 'p1_a2', 'p2_a1', 'p2_a2'];
+            const values = slots.map(id => document.getElementById(id).innerText);
+            
+            if (values.includes('?')) return;
+
+            const combinations = [
+                values[2] + values[0], // row 1, col 1
+                values[2] + values[1], // row 1, col 2
+                values[3] + values[0], // row 2, col 1
+                values[3] + values[1]  // row 2, col 2
+            ];
+
+            // Clean combinations (sort alleles: dominant first)
+            const cleanCombs = combinations.map(c => {
+                let arr = c.split('');
+                if (arr[1] === 'B' && arr[0] === 'b') return 'Bb';
+                return c;
+            });
+
+            // Update display
+            const results = ['res1', 'res2', 'res3', 'res4'];
+            let counts = {};
+            
+            results.forEach((id, index) => {
+                const el = document.getElementById(id);
+                const comb = cleanCombs[index];
+                el.innerText = comb;
+                el.className = "w-16 h-16 rounded-lg flex items-center justify-center font-bold text-lg animate__animated animate__zoomIn " + 
+                              (comb.includes('B') ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700');
+                
+                counts[comb] = (counts[comb] || 0) + 1;
+            });
+
+            // Update Probability Stats
+            const probList = document.getElementById('probList');
+            probList.innerHTML = '';
+            for (let trait in counts) {
+                let p = (counts[trait] / 4) * 100;
+                let li = document.createElement('div');
+                li.innerHTML = `<strong>${trait}:</strong> ${p}%`;
+                probList.appendChild(li);
+            }
+        }
+
+        // --- CHARACTER VISUALIZER ---
+        function updateCharacter() {
+            const eyeVal = document.getElementById('eyeGene').value;
+            const hairVal = document.getElementById('hairGene').value;
+            
+            const leftPupil = document.getElementById('leftPupil');
+            const rightPupil = document.getElementById('rightPupil');
+            const hairGraphic = document.getElementById('hairGraphic');
+            const desc = document.getElementById('phenotypeDesc');
+
+            // Eyes Logic
+            if (eyeVal === 'bb') {
+                leftPupil.setAttribute('fill', '#60a5fa');
+                rightPupil.setAttribute('fill', '#60a5fa');
+            } else {
+                leftPupil.setAttribute('fill', '#795548');
+                rightPupil.setAttribute('fill', '#795548');
+            }
+
+            // Hair Logic
+            let hairType = "";
+            if (hairVal === 'HH') {
+                hairGraphic.setAttribute('stroke-width', '18');
+                hairGraphic.setAttribute('d', 'M20 40 Q30 20 40 40 T60 40 T80 40');
+                hairType = currentLang === 'en' ? "Curly" : "مجعد";
+            } else if (hairVal === 'Hh') {
+                hairGraphic.setAttribute('stroke-width', '15');
+                hairGraphic.setAttribute('d', 'M20 40 Q50 15 80 40');
+                hairType = currentLang === 'en' ? "Wavy" : "مموج";
+            } else {
+                hairGraphic.setAttribute('stroke-width', '10');
+                hairGraphic.setAttribute('d', 'M20 40 L80 40');
+                hairType = currentLang === 'en' ? "Straight" : "ناعم";
+            }
+
+            let eyeColor = (eyeVal === 'bb') ? (currentLang === 'en' ? "Blue" : "أزرق") : (currentLang === 'en' ? "Brown" : "بني");
+            desc.innerText = `${eyeColor} ${currentLang === 'en' ? 'Eyes' : 'عينين'} & ${hairType} ${currentLang === 'en' ? 'Hair' : 'شعر'}`;
+        }
+
+        // Initial Calls
+        window.onload = () => {
+            updateLanguage();
+            updateCharacter();
+        };
+
+        // Subtle animation loop for eyes
+        setInterval(() => {
+            const eyes = document.getElementById('eyes');
+            eyes.style.transition = 'transform 0.1s';
+            eyes.style.transform = 'scaleY(0.1)';
+            setTimeout(() => {
+                eyes.style.transform = 'scaleY(1)';
+            }, 150);
+        }, 4000);
+
+    </script>
+</body>
+</html>
